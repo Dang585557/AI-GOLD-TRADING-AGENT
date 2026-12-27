@@ -37,7 +37,12 @@ def validate(decision: dict, account: dict, settings, symbol_info) -> RiskResult
         return RiskResult(False, "Reward/risk below 1.5")
 
     # Conservative fixed demo lot. Accurate contract-value sizing is broker-specific.
-    volume = min(settings.max_lot, float(symbol_info.volume_max))
     step = float(symbol_info.volume_step)
-    volume = max(float(symbol_info.volume_min), (volume // step) * step)
+    min_volume = float(symbol_info.volume_min)
+    max_volume = min(settings.max_lot, float(symbol_info.volume_max))
+    if step <= 0 or min_volume <= 0 or max_volume < min_volume:
+        return RiskResult(False, "Broker minimum volume exceeds configured lot cap")
+    volume = (max_volume // step) * step
+    if volume < min_volume:
+        return RiskResult(False, "Calculated volume is below broker minimum")
     return RiskResult(True, "Approved by local demo guards", round(volume, 8))
